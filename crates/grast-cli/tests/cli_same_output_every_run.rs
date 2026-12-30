@@ -7,8 +7,10 @@ const RUNS: usize = 12;
 
 /// Runs `grast eval --strict --out FILE` on `script`: exit code and the file, if one was written.
 fn build(script: &str, name: &str, ext: &str, run: usize) -> (Option<i32>, Option<Vec<u8>>) {
-    let path = std::env::temp_dir()
-        .join(format!("grast_same_{name}_{}_{run}.{ext}", std::process::id()));
+    let path = std::env::temp_dir().join(format!(
+        "grast_same_{name}_{}_{run}.{ext}",
+        std::process::id()
+    ));
     let _ = std::fs::remove_file(&path);
     let mut child = Command::new(env!("CARGO_BIN_EXE_grast"))
         .args(["eval", "--strict", "--out"])
@@ -32,11 +34,17 @@ fn assert_same_every_run(script: &str, name: &str) {
     for ext in ["glb", "stl", "obj", "step"] {
         let first = build(script, name, ext, 0);
         assert_eq!(first.0, Some(0), "{name}.{ext} should build");
-        assert!(first.1.as_ref().is_some_and(|bytes| !bytes.is_empty()), "{name}.{ext} is missing");
+        assert!(
+            first.1.as_ref().is_some_and(|bytes| !bytes.is_empty()),
+            "{name}.{ext} is missing"
+        );
         for run in 1..RUNS {
             let again = build(script, name, ext, run);
             assert_eq!(again.0, first.0, "{name}.{ext}: exit code of run {run}");
-            assert!(again.1 == first.1, "{name}.{ext}: run {run} wrote a different file");
+            assert!(
+                again.1 == first.1,
+                "{name}.{ext}: run {run} wrote a different file"
+            );
         }
     }
 }
@@ -48,7 +56,10 @@ fn imprint_of_a_solid() {
 
 #[test]
 fn imprint_of_text() {
-    assert_same_every_run("p = box(6,2,1) | imprint(text(\"O8B\", size=1))", "imprint_text");
+    assert_same_every_run(
+        "p = box(6,2,1) | imprint(text(\"O8B\", size=1))",
+        "imprint_text",
+    );
 }
 
 #[test]

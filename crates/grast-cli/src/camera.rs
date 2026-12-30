@@ -5,8 +5,7 @@ use std::path::Path;
 
 pub fn render(mesh: &PolyMesh, path: &Path, format: PreviewFormat) -> Result<Vec<u8>, String> {
     let camera: Camera = serde_json::from_slice(
-        &fs::read(path)
-            .map_err(|e| format!("read {}: {e}", path.display()))?,
+        &fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?,
     )
     .map_err(|e| format!("camera {}: {e}", path.display()))?;
     render_camera_bytes(mesh, &camera, format)
@@ -32,7 +31,9 @@ pub fn render_turntable(
     };
     let bb = mesh.aabb();
     if !bb.is_valid() {
-        return Err(SceneError::OpFailed("turntable: scene has empty bounding box".into()));
+        return Err(SceneError::OpFailed(
+            "turntable: scene has empty bounding box".into(),
+        ));
     }
     let center = bb.center();
     let radius = (bb.size().len() * 0.5).max(1e-3);

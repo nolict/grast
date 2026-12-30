@@ -6,8 +6,7 @@ use std::process::{Command, Stdio};
 
 const CODE: &str = "GRAST_BOOLEAN_APPROXIMATE";
 const SHIFTED: &str = "p=box(2,2,2)|add(box(1,1,1)|rot(0,0,0.0000001),at=(1.499999,1,1.5))";
-const SHIFTED_COMPACT: &str =
-    "new p box 2 2 2\nadd p box 1 1 1 rot 0 0 0.0000001 @ 1.499999 1 1.5";
+const SHIFTED_COMPACT: &str = "new p box 2 2 2\nadd p box 1 1 1 rot 0 0 0.0000001 @ 1.499999 1 1.5";
 const EXACT: &str = "p=box(2,2,2)|add(box(2,2,2),at=(1,0,0))";
 
 /// Runs `grast ARGS -` on `script`; the exit code and the JSON object it printed.
@@ -35,7 +34,10 @@ fn output_path(name: &str) -> PathBuf {
 }
 
 fn mentions_code(list: &Value) -> bool {
-    list.as_array().expect("a list").iter().any(|item| item.to_string().contains(CODE))
+    list.as_array()
+        .expect("a list")
+        .iter()
+        .any(|item| item.to_string().contains(CODE))
 }
 
 #[test]
@@ -46,7 +48,10 @@ fn strict_refuses_and_writes_nothing() {
         let (code, json) = grast_json(&["eval", "--dialect", dialect, "--out", out], script);
         assert_eq!(code, Some(3), "{dialect}: {json}");
         assert_eq!(json["ok"], false, "{dialect}");
-        assert!(json["error"].as_str().is_some_and(|e| e.contains(CODE)), "{dialect}: {json}");
+        assert!(
+            json["error"].as_str().is_some_and(|e| e.contains(CODE)),
+            "{dialect}: {json}"
+        );
         assert!(!path.exists(), "{dialect}");
     }
 }
@@ -62,8 +67,14 @@ fn permissive_reports_the_shift() {
 
     let (code, json) = grast_json(&["lint", "--no-strict"], SHIFTED);
     assert_eq!(code, Some(0), "{json}");
-    assert_eq!((&json["clean"], &json["boolean_approximate"]), (&false.into(), &true.into()));
-    assert!(mentions_code(&json["findings"]) && mentions_code(&json["warnings"]), "{json}");
+    assert_eq!(
+        (&json["clean"], &json["boolean_approximate"]),
+        (&false.into(), &true.into())
+    );
+    assert!(
+        mentions_code(&json["findings"]) && mentions_code(&json["warnings"]),
+        "{json}"
+    );
 }
 
 #[test]

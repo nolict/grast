@@ -2,9 +2,7 @@
 
 use grast_core::render::{render_view_bytes, PreviewFormat};
 use grast_core::{LintOptions, LintProfile, MeshInvariants, Scene, Unit};
-use grast_lang::{
-    eval_script_typed, spec_topic, Dialect, SPEC_COMPACT, SPEC_PIPE, SPEC_PIPE_GBNF,
-};
+use grast_lang::{eval_script_typed, spec_topic, Dialect, SPEC_COMPACT, SPEC_PIPE, SPEC_PIPE_GBNF};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process;
@@ -33,7 +31,11 @@ const PREVIEW_OPTIONS: &str =
     "[--size PX] [--view quad|front|back|right|left|top|iso] [--mode shaded|section|wire|scale] [--aa]";
 const DRAW_OPTIONS: &str = "[--callouts] [--fit SPEC]";
 
-const IMAGE: &str = if PreviewFormat::JPEG_ENABLED { "PNG|JPG|JPEG" } else { "PNG" };
+const IMAGE: &str = if PreviewFormat::JPEG_ENABLED {
+    "PNG|JPG|JPEG"
+} else {
+    "PNG"
+};
 
 /// The usage line of a command, or `None` when there is no such command.
 fn command_usage(cmd: &str) -> Option<String> {
@@ -63,10 +65,15 @@ fn print_help() {
     let general_gap = LintOptions::for_profile(LintProfile::General).grazing_ratio;
     let mechanical_gap = LintOptions::for_profile(LintProfile::Mechanical).grazing_ratio;
     let usage = [
-        "eval", "lint", "render", "draw", "inspect", "convert", "ledger", "spec", "doctor",
-        "skin", "version",
+        "eval", "lint", "render", "draw", "inspect", "convert", "ledger", "spec", "doctor", "skin",
+        "version",
     ]
-    .map(|cmd| format!("  {}", command_usage(cmd).expect("listed commands have a usage line")))
+    .map(|cmd| {
+        format!(
+            "  {}",
+            command_usage(cmd).expect("listed commands have a usage line")
+        )
+    })
     .join("\n");
     write_stdout_line(&format!(
         "grast {VERSION} — headless 3D modelling for scripts and coding agents\n\n\
@@ -135,7 +142,9 @@ fn unit_argument(args: &[String], i: usize) -> Unit {
 
 fn set_input_file(input: &mut Option<String>, arg: &str) {
     if input.replace(arg.to_string()).is_some() {
-        usage_error(&format!("unexpected extra input file '{arg}' (only one script file is accepted)"));
+        usage_error(&format!(
+            "unexpected extra input file '{arg}' (only one script file is accepted)"
+        ));
     }
 }
 
@@ -175,8 +184,13 @@ fn main() {
     match cmd {
         "skin" => {
             match skin::run(&args[1..]) {
-                Ok(report) => { write_stdout_line(&report); }
-                Err(e) => { eprintln!("ERR: {e}"); process::exit(1); }
+                Ok(report) => {
+                    write_stdout_line(&report);
+                }
+                Err(e) => {
+                    eprintln!("ERR: {e}");
+                    process::exit(1);
+                }
             }
             return;
         }
@@ -210,9 +224,7 @@ fn main() {
                     Vec::new(),
                     Some("GRAST_MCP_ROOT is not valid UTF-8".into()),
                 ),
-                Ok(ref raw) if raw.is_empty() => {
-                    (true, "unrestricted", Vec::<String>::new(), None)
-                }
+                Ok(ref raw) if raw.is_empty() => (true, "unrestricted", Vec::<String>::new(), None),
                 Ok(raw) => match grast_core::fs_roots::parse_roots_from(
                     std::iter::empty::<&str>(),
                     Some(raw),
@@ -353,7 +365,9 @@ fn main() {
                             process::exit(2);
                         };
                         opts.schema_tokens = val.parse::<usize>().unwrap_or_else(|_| {
-                            eprintln!("ERR: invalid --schema-tokens '{val}' (expected integer >= 0)");
+                            eprintln!(
+                                "ERR: invalid --schema-tokens '{val}' (expected integer >= 0)"
+                            );
                             process::exit(2);
                         });
                         i += 2;
@@ -368,7 +382,9 @@ fn main() {
                     }
                     "--transcript" => {
                         let Some(val) = option_value(&args, i) else {
-                            eprintln!("ERR: --transcript requires a host agent JSONL transcript path");
+                            eprintln!(
+                                "ERR: --transcript requires a host agent JSONL transcript path"
+                            );
                             process::exit(2);
                         };
                         opts.transcript_files.push(PathBuf::from(val));
@@ -376,7 +392,9 @@ fn main() {
                     }
                     "--vision-tokens-per-image" => {
                         let Some(val) = option_value(&args, i) else {
-                            eprintln!("ERR: --vision-tokens-per-image requires a non-negative integer");
+                            eprintln!(
+                                "ERR: --vision-tokens-per-image requires a non-negative integer"
+                            );
                             process::exit(2);
                         };
                         let n = val.parse::<usize>().unwrap_or_else(|_| {
@@ -423,7 +441,9 @@ fn main() {
                 }
                 Err(e) => {
                     if as_json {
-                        write_stdout_line(&serde_json::json!({ "ok": false, "error": e }).to_string());
+                        write_stdout_line(
+                            &serde_json::json!({ "ok": false, "error": e }).to_string(),
+                        );
                     } else {
                         eprintln!("ERR: {e}");
                     }
@@ -769,7 +789,9 @@ fn main() {
             }
             "--turntable" if is_render_cmd => {
                 let raw = option_value(&args, i).unwrap_or_else(|| {
-                    eprintln!("ERR: --turntable requires a positive frame count (e.g. --turntable 36)");
+                    eprintln!(
+                        "ERR: --turntable requires a positive frame count (e.g. --turntable 36)"
+                    );
                     process::exit(2)
                 });
                 match raw.parse::<usize>() {
@@ -874,7 +896,9 @@ fn main() {
                 match raw.parse::<usize>() {
                     Ok(n) if n > 0 => grast_core::import::set_import_limits(Some(n), None),
                     _ => {
-                        eprintln!("ERR: --max-import-bytes must be a positive integer (got '{raw}')");
+                        eprintln!(
+                            "ERR: --max-import-bytes must be a positive integer (got '{raw}')"
+                        );
                         process::exit(2);
                     }
                 }
@@ -979,8 +1003,15 @@ fn main() {
         for path in &render_paths {
             if PreviewFormat::from_path(path).is_none() {
                 let flag = if is_render_cmd { "--out" } else { "--render" };
-                let extra = if PreviewFormat::JPEG_ENABLED { " or a .jpg/.jpeg path" } else { "" };
-                eprintln!("ERR: {flag} expects a .png path{extra} (got '{}')", path.display());
+                let extra = if PreviewFormat::JPEG_ENABLED {
+                    " or a .jpg/.jpeg path"
+                } else {
+                    ""
+                };
+                eprintln!(
+                    "ERR: {flag} expects a .png path{extra} (got '{}')",
+                    path.display()
+                );
                 process::exit(2);
             }
         }
@@ -1029,7 +1060,10 @@ fn main() {
     scene.allow_fs_import = allow_fs_import;
     scene.fs_import_root = fs_import_root;
     if let Some(path) = in_file.as_deref().filter(|p| *p != "-") {
-        if let Some(dir) = Path::new(path).parent().filter(|p| !p.as_os_str().is_empty()) {
+        if let Some(dir) = Path::new(path)
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+        {
             scene.set_script_dir(Some(dir.to_path_buf()));
         }
     }
@@ -1047,7 +1081,8 @@ fn main() {
             let wrote_any =
                 !out_paths.is_empty() || !render_paths.is_empty() || !draw_paths.is_empty();
             if !export_scene && wrote_any {
-                if let Some((last, omitted, total_omitted)) = scene.implicit_single_export_omitted() {
+                if let Some((last, omitted, total_omitted)) = scene.implicit_single_export_omitted()
+                {
                     let total_objs = 1 + total_omitted;
                     let omitted_str = if total_omitted > omitted.len() {
                         format!(
@@ -1129,8 +1164,12 @@ fn main() {
                         ..Default::default()
                     };
                     let res = if let Some(ref path) = camera_path {
-                        let mesh = if export_scene { scene.scene_mesh_view() } else { scene.mesh_view(None) }
-                            .unwrap_or_else(|e| fail_output(format!("render failed: {e}")));
+                        let mesh = if export_scene {
+                            scene.scene_mesh_view()
+                        } else {
+                            scene.mesh_view(None)
+                        }
+                        .unwrap_or_else(|e| fail_output(format!("render failed: {e}")));
                         camera::render(&mesh, path, format)
                     } else if export_scene {
                         scene
@@ -1151,7 +1190,10 @@ fn main() {
                             render_view_bytes(&mesh, render_size, &render_view, format)
                         }
                     }
-                    .and_then(|bytes| std::fs::write(out, bytes).map_err(|e| format!("write {}: {e}", out.display())));
+                    .and_then(|bytes| {
+                        std::fs::write(out, bytes)
+                            .map_err(|e| format!("write {}: {e}", out.display()))
+                    });
                     if let Err(e) = res {
                         fail_output(format!("render failed: {e}"));
                     }
@@ -1172,9 +1214,14 @@ fn main() {
                 let res = match ext.as_str() {
                     "pdf" => {
                         if export_scene {
-                            scene.export_blueprint_pdf_scene_with_options(draw_path, &blueprint_opts)
+                            scene
+                                .export_blueprint_pdf_scene_with_options(draw_path, &blueprint_opts)
                         } else {
-                            scene.export_blueprint_pdf_with_options(draw_path, None, &blueprint_opts)
+                            scene.export_blueprint_pdf_with_options(
+                                draw_path,
+                                None,
+                                &blueprint_opts,
+                            )
                         }
                     }
                     "dxf" => {
@@ -1186,9 +1233,14 @@ fn main() {
                     }
                     _ => {
                         if export_scene {
-                            scene.export_blueprint_svg_scene_with_options(draw_path, &blueprint_opts)
+                            scene
+                                .export_blueprint_svg_scene_with_options(draw_path, &blueprint_opts)
                         } else {
-                            scene.export_blueprint_svg_with_options(draw_path, None, &blueprint_opts)
+                            scene.export_blueprint_svg_with_options(
+                                draw_path,
+                                None,
+                                &blueprint_opts,
+                            )
                         }
                     }
                 };

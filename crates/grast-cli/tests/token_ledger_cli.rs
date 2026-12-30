@@ -49,7 +49,11 @@ fn ledger_cli_splits_real_mcp_journal_into_five_buckets() {
     ];
 
     let mcp_bin = sibling_bin("grast-mcp");
-    assert!(mcp_bin.exists(), "grast-mcp binary missing at {}", mcp_bin.display());
+    assert!(
+        mcp_bin.exists(),
+        "grast-mcp binary missing at {}",
+        mcp_bin.display()
+    );
 
     let mut child = Command::new(&mcp_bin)
         .args(["--log", log_path.to_str().unwrap()])
@@ -65,7 +69,11 @@ fn ledger_cli_splits_real_mcp_journal_into_five_buckets() {
         }
     }
     let out = child.wait_with_output().expect("wait grast-mcp");
-    assert!(out.status.success(), "stderr={}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let resps: Vec<Value> = String::from_utf8_lossy(&out.stdout)
         .lines()
         .filter(|l| !l.trim().is_empty())
@@ -163,7 +171,12 @@ fn ledger_cli_splits_real_mcp_journal_into_five_buckets() {
 
     // 4. Human-readable output includes taxonomy, cache estimate, and host transcript line.
     let text_out = Command::new(env!("CARGO_BIN_EXE_grast"))
-        .args(["ledger", "--transcript", transcript.to_str().unwrap(), log_path.to_str().unwrap()])
+        .args([
+            "ledger",
+            "--transcript",
+            transcript.to_str().unwrap(),
+            log_path.to_str().unwrap(),
+        ])
         .output()
         .expect("run grast ledger text");
     assert!(text_out.status.success());

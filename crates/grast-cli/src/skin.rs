@@ -21,9 +21,7 @@ fn save(path: &str, data: &[u8]) -> Result<(), String> {
 
 pub fn run(args: &[String]) -> Result<String, String> {
     let mut args = args.iter().map(String::as_str);
-    let template = args
-        .next()
-        .ok_or("expected rig DFF; see grast help skin")?;
+    let template = args.next().ok_or("expected rig DFF; see grast help skin")?;
     let (mut mesh, mut edits, mut dump, mut out) = (None, None, None, None);
     let mut z_up = false;
     while let Some(flag) = args.next() {

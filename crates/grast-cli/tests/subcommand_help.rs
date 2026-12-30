@@ -17,7 +17,13 @@ fn the_full_help_is_the_same_however_it_is_asked_for() {
     let full = grast(&["help"]);
     assert_eq!((full.0, &*full.2), (Some(0), ""));
     assert!(full.1.contains("USAGE:\n  grast eval "), "{}", full.1);
-    for args in [&["--help"][..], &["-h"], &["help", "help"], &["help", "--help"], &[]] {
+    for args in [
+        &["--help"][..],
+        &["-h"],
+        &["help", "help"],
+        &["help", "--help"],
+        &[],
+    ] {
         assert_eq!(grast(args), full, "{args:?}");
     }
 }
@@ -29,12 +35,23 @@ fn assert_help_of(command: &str, words: &str, options: &[&str]) {
     assert_eq!(code, Some(0), "`{words}` failed: {errors}");
     assert_eq!(errors, "", "`{words}` complains");
     let usage = format!("USAGE:\n  grast {command} ");
-    assert_eq!(help.find(&usage), Some(0), "`{words}` is not about {command}: {help}");
+    assert_eq!(
+        help.find(&usage),
+        Some(0),
+        "`{words}` is not about {command}: {help}"
+    );
     let missing: Vec<_> = options.iter().filter(|o| !help.contains(**o)).collect();
-    assert!(missing.is_empty(), "`{words}` leaves out {missing:?}: {help}");
+    assert!(
+        missing.is_empty(),
+        "`{words}` leaves out {missing:?}: {help}"
+    );
     // Only `render` takes a camera, and that option has one spelling.
     let cameras = if command == "render" { 1 } else { 0 };
-    assert_eq!(help.matches("--camera").count(), cameras, "`{words}`: {help}");
+    assert_eq!(
+        help.matches("--camera").count(),
+        cameras,
+        "`{words}`: {help}"
+    );
     assert!(!help.contains("--camera-path"), "`{words}`: {help}");
 }
 
@@ -43,7 +60,11 @@ fn each_command_explains_its_own_options() {
     assert_help_of("version", "version --help", &["--version", "-V"]);
     assert_help_of("spec", "spec --help", &["--topic", "--gbnf"]);
     // Help comes before the file is looked for.
-    assert_help_of("inspect", "inspect no-such-model.stl --help", &["--unit", "--no-yup"]);
+    assert_help_of(
+        "inspect",
+        "inspect no-such-model.stl --help",
+        &["--unit", "--no-yup"],
+    );
     assert_help_of("draw", "draw --help", &["--out", "--callouts"]);
     assert_help_of("render", "render --help", &["--camera FILE", "--mode"]);
     assert_help_of("lint", "lint -h", &["--contact-tolerance", "--raw-box"]);
@@ -63,7 +84,11 @@ fn version_flags_print_the_version_even_next_to_help() {
 fn unknown_commands_and_topics_are_usage_errors() {
     let unknown = "ERR: unknown subcommand 'bogus'. Run `grast --help`.\n";
     for args in [&["bogus"][..], &["help", "bogus"], &["bogus", "--help"]] {
-        assert_eq!(grast(args), (Some(2), String::new(), unknown.into()), "{args:?}");
+        assert_eq!(
+            grast(args),
+            (Some(2), String::new(), unknown.into()),
+            "{args:?}"
+        );
     }
     for args in [&["docs"][..], &["help", "docs"]] {
         let (code, stdout, stderr) = grast(args);

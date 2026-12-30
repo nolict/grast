@@ -433,7 +433,9 @@ fn the_grammar_accepts_every_script_in_the_repository() {
         repo_root().display()
     );
     assert!(
-        valid.iter().any(|(l, _)| l.starts_with("skills/grast/SKILL.md:")),
+        valid
+            .iter()
+            .any(|(l, _)| l.starts_with("skills/grast/SKILL.md:")),
         "no ```grast blocks found in skills/grast/SKILL.md"
     );
     let mut refused = Vec::new();

@@ -165,8 +165,7 @@ pub fn classify_error(tool: &str, text: &str) -> &'static str {
         || lower.contains("exceeding max_faces_per_part")
         || lower.contains("exceeds max subdiv")
         || lower.contains("statement limit")
-        || lower.contains("exceeds ")
-            && lower.contains("limit")
+        || lower.contains("exceeds ") && lower.contains("limit")
     {
         return "limit_hit";
     }
@@ -244,10 +243,7 @@ fn extract_content_text(val: &Value) -> String {
 
 /// Ingest a host coding-agent JSONL transcript (Claude Code / OpenAI / OpenRouter format)
 /// to extract actual API token counts, cached prefix reads, and out-of-band doc reads.
-fn ingest_host_transcript(
-    raw: &str,
-    summary: &mut HostTranscriptSummary,
-) -> Result<(), String> {
+fn ingest_host_transcript(raw: &str, summary: &mut HostTranscriptSummary) -> Result<(), String> {
     let mut doc_tool_call_ids: BTreeMap<String, bool> = BTreeMap::new();
 
     for (idx, line) in raw.lines().enumerate() {
@@ -333,7 +329,10 @@ fn ingest_host_transcript(
                 } else if btype == "tool_result" {
                     let id = b.get("tool_use_id").and_then(Value::as_str).unwrap_or("");
                     if doc_tool_call_ids.contains_key(id) {
-                        let txt = b.get("content").map(extract_content_text).unwrap_or_default();
+                        let txt = b
+                            .get("content")
+                            .map(extract_content_text)
+                            .unwrap_or_default();
                         summary.doc_read_tokens += estimate_text_tokens(&txt);
                     }
                 }
@@ -342,9 +341,15 @@ fn ingest_host_transcript(
 
         // OpenAI-style `role == "tool"` response matching a recorded doc-read tool_call_id.
         if msg.get("role").and_then(Value::as_str) == Some("tool") {
-            let id = msg.get("tool_call_id").and_then(Value::as_str).unwrap_or("");
+            let id = msg
+                .get("tool_call_id")
+                .and_then(Value::as_str)
+                .unwrap_or("");
             if doc_tool_call_ids.contains_key(id) {
-                let txt = msg.get("content").map(extract_content_text).unwrap_or_default();
+                let txt = msg
+                    .get("content")
+                    .map(extract_content_text)
+                    .unwrap_or_default();
                 summary.doc_read_tokens += estimate_text_tokens(&txt);
             }
         }
@@ -839,7 +844,10 @@ mod tests {
         assert_eq!(rep.total_direct_tokens, rep.buckets.total());
         assert!(rep.estimated_cached_effective_tokens < rep.estimated_cumulative_tokens);
         assert_eq!(rep.largest_bucket, "skill_docs");
-        assert_eq!(rep.tokens_per_verified_result, Some(rep.total_direct_tokens));
+        assert_eq!(
+            rep.tokens_per_verified_result,
+            Some(rep.total_direct_tokens)
+        );
     }
 
     #[test]

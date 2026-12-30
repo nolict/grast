@@ -1,10 +1,8 @@
 use std::process::Command;
 
 fn inspect_line(name: &str, obj: &str) -> String {
-    let path = std::env::temp_dir().join(format!(
-        "grast-wt-reason-{}-{name}.obj",
-        std::process::id()
-    ));
+    let path =
+        std::env::temp_dir().join(format!("grast-wt-reason-{}-{name}.obj", std::process::id()));
     std::fs::write(&path, obj).expect("write obj");
     let out = Command::new(env!("CARGO_BIN_EXE_grast"))
         .arg("inspect")

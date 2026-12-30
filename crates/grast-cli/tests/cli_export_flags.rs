@@ -12,11 +12,19 @@ fn run_grast(args: &[&str], stdin_data: &str) -> (i32, String) {
         .spawn()
         .expect("spawn grast binary");
     // On a usage error grast exits before it reads the script, and the write then meets a closed pipe.
-    if let Err(e) = child.stdin.as_mut().expect("test setup").write_all(stdin_data.as_bytes()) {
+    if let Err(e) = child
+        .stdin
+        .as_mut()
+        .expect("test setup")
+        .write_all(stdin_data.as_bytes())
+    {
         assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "{e}");
     }
     let out = child.wait_with_output().expect("test setup");
-    (out.status.code().unwrap_or(-1), String::from_utf8_lossy(&out.stderr).into_owned())
+    (
+        out.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
 }
 
 fn tmp_glb(tag: &str) -> PathBuf {
@@ -34,14 +42,26 @@ fn glb_json(path: &PathBuf) -> serde_json::Value {
 fn grast_bollard_keeps_three_mesh_nodes() {
     let out = tmp_glb("bollard");
     let (code, err) = run_grast(
-        &["eval", "--strict", "--scene", "--out", out.to_str().unwrap(), "-"],
+        &[
+            "eval",
+            "--strict",
+            "--scene",
+            "--out",
+            out.to_str().unwrap(),
+            "-",
+        ],
         include_str!("../../../examples/bollard.grast"),
     );
     assert_eq!(code, 0, "{err}");
     let json = glb_json(&out);
     let nodes = json["nodes"].as_array().expect("GLB nodes");
     for name in ["base", "post", "band"] {
-        assert!(nodes.iter().any(|n| n["name"] == name && n["mesh"].is_number()), "{name}");
+        assert!(
+            nodes
+                .iter()
+                .any(|n| n["name"] == name && n["mesh"].is_number()),
+            "{name}"
+        );
     }
 }
 
@@ -49,22 +69,50 @@ fn grast_bollard_keeps_three_mesh_nodes() {
 fn pivot_flag_sets_the_default_and_scripts_can_override_it() {
     let out = tmp_glb("base");
     let (code, err) = run_grast(
-        &["eval", "--strict", "--scene", "--pivot", "base", "--smooth", "35", "--out", out.to_str().unwrap(), "-"],
+        &[
+            "eval",
+            "--strict",
+            "--scene",
+            "--pivot",
+            "base",
+            "--smooth",
+            "35",
+            "--out",
+            out.to_str().unwrap(),
+            "-",
+        ],
         "crate = box(2, 2, 1) | move(0, 0, 3)\n",
     );
     assert_eq!(code, 0, "{err}");
     let json = glb_json(&out);
-    assert_eq!(json["nodes"][0]["translation"], serde_json::json!([0.0, 2.5, 0.0]));
+    assert_eq!(
+        json["nodes"][0]["translation"],
+        serde_json::json!([0.0, 2.5, 0.0])
+    );
     assert_eq!(json["nodes"][0]["extras"]["grast"]["pivot"], "base");
-    assert_eq!(json["asset"]["extras"]["grast_version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        json["asset"]["extras"]["grast_version"],
+        env!("CARGO_PKG_VERSION")
+    );
 
     let out = tmp_glb("override");
     let (code, err) = run_grast(
-        &["eval", "--scene", "--pivot", "base", "--out", out.to_str().unwrap(), "-"],
+        &[
+            "eval",
+            "--scene",
+            "--pivot",
+            "base",
+            "--out",
+            out.to_str().unwrap(),
+            "-",
+        ],
         "pivot(\"origin\")\ncrate = box(2, 2, 1) | move(0, 0, 3)\n",
     );
     assert_eq!(code, 0, "{err}");
-    assert!(glb_json(&out)["nodes"][0].get("translation").is_none(), "script pivot(\"origin\") wins over --pivot");
+    assert!(
+        glb_json(&out)["nodes"][0].get("translation").is_none(),
+        "script pivot(\"origin\") wins over --pivot"
+    );
 }
 
 #[test]
@@ -87,7 +135,12 @@ fn issue_393_eval_accepts_repeated_and_comma_separated_out_flags() {
     let out_glb = dir.join(format!("grast_multi_out_{pid}.glb"));
     let out_stl = dir.join(format!("grast_multi_out_{pid}.stl"));
     let out_obj = dir.join(format!("grast_multi_out_{pid}.obj"));
-    let comma_arg = format!("{},{},{}", out_glb.display(), out_stl.display(), out_obj.display());
+    let comma_arg = format!(
+        "{},{},{}",
+        out_glb.display(),
+        out_stl.display(),
+        out_obj.display()
+    );
 
     // Repeated --out
     let (code, err) = run_grast(
@@ -111,7 +164,10 @@ fn issue_393_eval_accepts_repeated_and_comma_separated_out_flags() {
     }
 
     // Comma-separated --out
-    let (code, err) = run_grast(&["eval", "--strict", "--out", &comma_arg, "-"], "b = box(1, 1, 1)\n");
+    let (code, err) = run_grast(
+        &["eval", "--strict", "--out", &comma_arg, "-"],
+        "b = box(1, 1, 1)\n",
+    );
     assert_eq!(code, 0, "{err}");
     assert!(out_glb.exists() && out_stl.exists() && out_obj.exists());
     for p in [&out_glb, &out_stl, &out_obj] {
@@ -153,7 +209,10 @@ fn json_output_says_when_only_the_last_part_was_written() {
         let json = export_json(cmd, &[], "last_part");
         let warnings = json["warnings"].as_array().expect("warnings array");
         assert_eq!(warnings.len(), 1);
-        assert!(warnings[0].as_str().unwrap().contains("only the last part ('b')"));
+        assert!(warnings[0]
+            .as_str()
+            .unwrap()
+            .contains("only the last part ('b')"));
         let scene = export_json(cmd, &["--scene"], "whole_scene");
         assert!(scene["warnings"].is_null() || scene["warnings"] == serde_json::json!([]));
     }
@@ -168,8 +227,14 @@ fn unsupported_later_format_preserves_existing_output() {
         let paths = format!("{},{}", saved.display(), bad.display());
         let (code, err) = run_grast(&["eval", mode, "-o", &paths], "p = box(1,1,1)\n");
         assert_eq!(code, 1, "{err}");
-        assert!(err.contains(&bad.display().to_string()) && err.contains("export .glb"), "{err}");
-        assert_eq!(std::fs::read(&saved).expect("read fixture"), b"previous export");
+        assert!(
+            err.contains(&bad.display().to_string()) && err.contains("export .glb"),
+            "{err}"
+        );
+        assert_eq!(
+            std::fs::read(&saved).expect("read fixture"),
+            b"previous export"
+        );
         assert!(!bad.exists());
     }
     std::fs::remove_file(saved).expect("remove fixture");
@@ -198,7 +263,10 @@ fn issue_808_cli_export_note_lists_omitted_parts_and_instances() {
     );
     let _ = std::fs::remove_file(&out_inst);
     assert_eq!(code, 0, "{err}");
-    assert!(!err.contains("NOTE:"), "instance-only scene already exports all instances: {err}");
+    assert!(
+        !err.contains("NOTE:"),
+        "instance-only scene already exports all instances: {err}"
+    );
 }
 
 #[test]
@@ -215,7 +283,9 @@ fn issue_849_public_mesh_list_warns_even_when_empty_scene_export_fails() {
     let _ = std::fs::remove_file(&out_obj);
     assert_eq!(code, 1, "exporting a list-only scene should exit 1: {err}");
     assert!(
-        err.contains("WARN:") && err.contains("holds a list of meshes") && err.contains("union([...])"),
+        err.contains("WARN:")
+            && err.contains("holds a list of meshes")
+            && err.contains("union([...])"),
         "expected mesh-list warning before EmptyScene error, got:\n{err}"
     );
     assert!(
@@ -250,11 +320,13 @@ fn issue_849_public_mesh_list_warns_even_when_empty_scene_export_fails() {
         let json: serde_json::Value =
             serde_json::from_slice(&output.stdout).expect("valid json error payload");
         assert_eq!(json["ok"], false);
-        let warnings = json["warnings"].as_array().expect("warnings array in JSON error");
+        let warnings = json["warnings"]
+            .as_array()
+            .expect("warnings array in JSON error");
         assert!(
-            warnings
-                .iter()
-                .any(|w| w.as_str().is_some_and(|s| s.contains("holds a list of meshes"))),
+            warnings.iter().any(|w| w
+                .as_str()
+                .is_some_and(|s| s.contains("holds a list of meshes"))),
             "expected mesh-list warning in JSON error: {json}"
         );
     }

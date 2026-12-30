@@ -118,7 +118,8 @@ where
             if dir.is_empty() || !Path::new(dir).is_dir() {
                 return Err(format!("--root '{dir}' is not a folder"));
             }
-            canonical_path(Path::new(dir)).map_err(|e| format!("--root '{dir}' cannot be resolved: {e}"))
+            canonical_path(Path::new(dir))
+                .map_err(|e| format!("--root '{dir}' cannot be resolved: {e}"))
         })
         .collect()
 }
@@ -207,9 +208,16 @@ mod tests {
 
         // Unset or empty: unrestricted, as before.
         assert!(parse_roots_from::<_, &str>([], None).unwrap().is_empty());
-        assert!(parse_roots_from::<_, &str>([], Some(String::new())).unwrap().is_empty());
+        assert!(parse_roots_from::<_, &str>([], Some(String::new()))
+            .unwrap()
+            .is_empty());
         assert_eq!(parse_roots_from(["--root", dir], None).unwrap().len(), 1);
-        assert_eq!(parse_roots_from::<_, &str>([], Some(dir.into())).unwrap().len(), 1);
+        assert_eq!(
+            parse_roots_from::<_, &str>([], Some(dir.into()))
+                .unwrap()
+                .len(),
+            1
+        );
 
         // Every way of naming no folder is an error, never a dropped root.
         for (args, env) in [
@@ -229,7 +237,10 @@ mod tests {
                 "{args:?} env={env:?} must be refused"
             );
             if args.is_empty() {
-                assert!(parse_mcp_root_args::<&str>(&[], env.clone()).is_err(), "--mcp env={env:?}");
+                assert!(
+                    parse_mcp_root_args::<&str>(&[], env.clone()).is_err(),
+                    "--mcp env={env:?}"
+                );
             }
         }
         assert!(parse_mcp_root_args(&["--root", missing], None).is_err());
