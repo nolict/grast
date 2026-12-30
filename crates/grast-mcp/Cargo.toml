@@ -1,0 +1,21 @@
+[package]
+name = "grast-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "grast-mcp"
+path = "src/main.rs"
+
+[dependencies]
+grast-core = { path = "../grast-core" }
+grast-lang = { path = "../grast-lang" }
+serde_json = "1.0"
+
+[lints]
+workspace = true
+
+[features]
+jpeg = ["grast-core/jpeg"]

@@ -1,0 +1,7 @@
+units("m")
+left_foot = box(0.32,0.58,0.10,z0=0) | move(-0.85,0,0) | mat("rubber",color=(0.12,0.13,0.15))
+right_foot = box(0.32,0.58,0.10,z0=0) | move(0.85,0,0) | mat("rubber",color=(0.12,0.13,0.15))
+left_leg = box(0.09,0.09,0.90,z0=0.10) | move(-0.85,0,0) | mat("steel",color=(0.42,0.47,0.5))
+right_leg = box(0.09,0.09,0.90,z0=0.10) | move(0.85,0,0) | mat("steel",color=(0.42,0.47,0.5))
+rail = box(2.4,0.06,0.34,z0=0.63) | move(0,-0.075,0) | box_uv(1.5) | mat("warning",color=(1,1,1),texture="examples/hazard.png")
+lower = box(2.4,0.06,0.12,z0=0.34) | move(0,-0.075,0) | box_uv(1.5) | mat("warning",color=(1,1,1),texture="examples/hazard.png")

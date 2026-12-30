@@ -1,0 +1,3 @@
+[mcp_servers.grast]
+command = "sh"
+args = ["scripts/grast-mcp.sh"]
